@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soi Chiếu Tâm Thức - The Deep Mirror</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --card-color: #16213e;
+            --text-color: #e94560;
+            --highlight: #0f3460;
+            --white: #fff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: var(--card-color);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 700px;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        h1 { color: var(--text-color); margin-bottom: 10px; }
+        .subtitle { font-style: italic; opacity: 0.8; margin-bottom: 30px; font-size: 0.9em; }
+        
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            background-color: #0f3460;
+            height: 6px;
+            border-radius: 3px;
+            margin-bottom: 30px;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: var(--text-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Question Section */
+        .question-box { margin-bottom: 30px; font-size: 1.2em; line-height: 1.6; font-weight: 500; }
+        .scenario { color: #aaa; font-size: 0.9em; margin-bottom: 15px; display: block; text-transform: uppercase; letter-spacing: 1px;}
+
+        /* Options */
+        .options-grid { display: grid; gap: 15px; }
+        .btn-option {
+            background-color: var(--highlight);
+            color: white;
+            border: 1px solid #2a4a75;
+            padding: 15px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+        }
+        .btn-option:hover { background-color: #2a4a75; transform: translateX(5px); }
+        .btn-option:active { transform: scale(0.98); }
+        
+        /* Results */
+        .result-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: left;
+        }
+        .archetype { color: var(--text-color); font-size: 1.5em; font-weight: bold; text-align: center; display: block; margin-bottom: 10px;}
+        .advice { margin-top: 15px; font-style: italic; color: #ddd; border-left: 3px solid var(--text-color); padding-left: 15px; }
+
+        /* Utilities */
+        /* Đây là phần quan trọng đã sửa: class hidden sẽ ẩn mọi thứ nó được gán vào */
+        .hidden { display: none !important; } 
+
+        .btn-start {
+            background-color: var(--text-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(233, 69, 96, 0.5);
+        }
+        .btn-start:hover { background-color: #c0354e; }
+        
+        .note-warning {
+            color: #ff9f43;
+            font-size: 0.9em;
+            margin-top: 20px;
+            border: 1px dashed #ff9f43;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container" id="welcome-screen">
+        <h1>GƯƠNG SOI TÂM</h1>
+        <p class="subtitle">"Bản ngã rất giỏi đóng vai Thánh Nhân."</p>
+        <div style="text-align: left; margin-bottom: 30px;">
+            <p>Bài test này thiết kế để <b>gài bẫy bản ngã</b> của bạn.</p>
+            <p>Quy tắc bắt buộc:</p>
+            <ul>
+                <li>Đừng chọn câu "đúng đạo đức". Hãy chọn câu mô tả đúng <b>CẢM GIÁC ĐẦU TIÊN</b> (trong 3 giây đầu) của bạn.</li>
+                <li>Thành thật tàn nhẫn với chính mình. Không ai xem kết quả này ngoài bạn.</li>
+            </ul>
+        </div>
+        <button class="btn-start" onclick="startTest()">Bắt đầu Soi Chiếu</button>
+    </div>
+
+    <div class="container hidden" id="quiz-screen">
+        <div class="progress-container">
+            <div class="progress-bar" id="progress"></div>
+        </div>
+        
+        <span class="scenario" id="scenario-type">Tình huống</span>
+        <div class="question-box" id="question-text">Loading...</div>
+        
+        <div class="options-grid" id="options-container">
+            </div>
+        <div class="note-warning">⚠️ Hãy chọn theo trực giác, đừng suy nghĩ quá 5 giây.</div>
+    </div>
+
+    <div class="container hidden" id="result-section">
+        <h1>KẾT QUẢ SOI CHIẾU</h1>
+        <div id="result-content"></div>
+        <button class="btn-start" onclick="location.reload()" style="margin-top: 20px; font-size: 1em;">Làm lại thật lòng hơn</button>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                scenario: "Tiền bạc & Lợi ích",
+                text: "Bạn nhặt được một chiếc ví dày cộp tiền, không có giấy tờ tùy thân, ở nơi vắng vẻ không camera. Cảm giác ĐẦU TIÊN (trong 0.1 giây) nảy ra trong đầu là gì?",
+                options: [
+                    { text: "Tim đập nhanh, ý nghĩ lóe lên: 'Trời cho! Đời mình đổi vận rồi!'.", type: "G" },
+                    { text: "Lo sợ: 'Nhỡ đây là tiền bẫy, hay tiền của xã hội đen thì sao?'.", type: "F" },
+                    { text: "Bình thản cầm lên tìm cách trả, coi việc này như nhặt rác bỏ thùng.", type: "W" },
+                    { text: "Nghĩ ngay đến cảnh mình trả lại và được lên báo khen ngợi là người tốt.", type: "E" }
+                ]
+            },
+            {
+                scenario: "Xung đột",
+                text: "Một đứa nhân viên mới vào nghề dám công khai chê bai cách làm việc của bạn trong cuộc họp. Bạn cảm thấy:",
+                options: [
+                    { text: "Máu nóng dồn lên mặt. Muốn 'dạy cho nó một bài học' về tôn ti trật tự.", type: "E" },
+                    { text: "Lo lắng: 'Hay là mình già rồi? Mình lỗi thời thật rồi sao?'.", type: "F" },
+                    { text: "Thú vị. Tò mò xem góc nhìn của người trẻ có gì mới lạ không.", type: "W" },
+                    { text: "Khinh khỉnh. Nghĩ thầm: 'Ngựa non háu đá, để xem mày trụ được bao lâu'.", type: "G" } 
+                ]
+            },
+            {
+                scenario: "Thành công của người khác",
+                text: "Thằng bạn học dốt hơn bạn ngày xưa vừa mua được căn biệt thự triệu đô. Bạn nghĩ gì?",
+                options: [
+                    { text: "Chắc chắn là làm ăn phi pháp hoặc gặp may/lừa đảo mới giàu nhanh thế.", type: "E" },
+                    { text: "Ghen tị đến mức khó chịu, tối về nằm suy nghĩ dằn vặt: 'Sao mình mãi vẫn nghèo?'.", type: "G" },
+                    { text: "Sợ bị bạn bè so sánh, tìm cách tránh mặt nó trong buổi họp lớp sắp tới.", type: "F" },
+                    { text: "Mừng cho nó. Thấy bình thường như nhìn một cái cây ra hoa.", type: "W" }
+                ]
+            },
+            {
+                scenario: "Giao thông",
+                text: "Đang vội đi ký hợp đồng tiền tỷ, đèn đỏ còn 60 giây, đường vắng tanh không công an. Bạn sẽ:",
+                options: [
+                    { text: "Vượt ngay. 'Thời gian là tiền bạc', quy tắc là do con người đặt ra.", type: "G" },
+                    { text: "Dừng lại nhưng chửi thề trong đầu, nóng ruột như lửa đốt.", type: "E" },
+                    { text: "Dừng lại. Hít thở sâu và tận hưởng 60 giây nghỉ ngơi hiếm hoi.", type: "W" },
+                    { text: "Dừng lại vì sợ camera phạt nguội hoặc sợ tai nạn bất ngờ.", type: "F" }
+                ]
+            },
+            {
+                scenario: "Gia đình",
+                text: "Vợ/Chồng vô tình làm vỡ bình hoa cổ quý giá nhất mà bạn sưu tầm. Phản ứng đầu tiên:",
+                options: [
+                    { text: "Hét lên: 'Em/Anh làm cái gì vậy? Có biết nó bao nhiêu tiền không?'.", type: "G" },
+                    { text: "Im lặng dọn dẹp nhưng mặt hầm hầm, chiến tranh lạnh 3 ngày để 'trừng phạt'.", type: "E" },
+                    { text: "Hỏi ngay: 'Em/Anh có bị đứt tay không?'. Bình vỡ thì thôi.", type: "W" },
+                    { text: "Tiếc đứt ruột nhưng không dám nói gì vì sợ gia đình xào xáo.", type: "F" }
+                ]
+            },
+            {
+                scenario: "Danh tiếng",
+                text: "Bạn làm từ thiện một số tiền lớn. Ban tổ chức hỏi có muốn khắc tên lên bia vàng không?",
+                options: [
+                    { text: "Có chứ. Để con cháu tự hào và đối tác nhìn vào nể mình.", type: "E" },
+                    { text: "Có. Vì tin rằng khắc tên thì 'phước đức' sẽ được ghi nhận nhiều hơn.", type: "G" },
+                    { text: "Không. Tốt nhất đừng ai biết, phiền phức lắm.", type: "W" },
+                    { text: "Không dám ghi tên thật, sợ bị người khác vay mượn tiền.", type: "F" }
+                ]
+            },
+            {
+                scenario: "Sự thật mất lòng",
+                text: "Một người thầy chỉ ra rằng bạn đang sống rất giả tạo. Bạn sẽ:",
+                options: [
+                    { text: "Tức giận. Tìm cách bới móc lại lỗi sai của ông thầy đó để phản bác.", type: "E" },
+                    { text: "Suy sụp. Cảm thấy mình thật tệ hại, vô dụng.", type: "F" },
+                    { text: "Giật mình. Cảm ơn và về nhà soi lại mình ngay lập tức.", type: "W" },
+                    { text: "Ngoài mặt cười trừ nhận lỗi, trong bụng nghĩ 'Ông thì biết cái gì'.", type: "G" } 
+                ]
+            },
+            {
+                scenario: "Cơ hội đen",
+                text: "Có cơ hội lách luật trốn thuế 1 tỷ đồng, đảm bảo 100% không ai biết. Bạn có làm không?",
+                options: [
+                    { text: "Làm ngay. 'Thằng nào không làm là thằng ngu'.", type: "G" },
+                    { text: "Không làm vì sợ lỡ đâu xui xẻo bị bắt thì đi tù.", type: "F" },
+                    { text: "Không làm vì thấy việc đó không đúng, dù không ai biết mình vẫn biết.", type: "W" },
+                    { text: "Làm, nhưng trích 100 triệu đi cúng dường để 'chuộc lỗi' cho yên tâm.", type: "E" } 
+                ]
+            },
+            {
+                scenario: "Khi thất bại",
+                text: "Dự án tâm huyết của bạn phá sản, mất sạch tiền. Suy nghĩ đầu tiên?",
+                options: [
+                    { text: "Đổ lỗi: 'Tại thị trường, tại nhân viên ngu, tại đối tác lật lọng'.", type: "E" },
+                    { text: "Tuyệt vọng: 'Đời mình coi như xong, mình là kẻ thất bại'.", type: "F" },
+                    { text: "Cay cú: 'Tao sẽ làm lại để bọn mày sáng mắt ra'.", type: "G" },
+                    { text: "Chấp nhận: 'Bài học này đắt giá thật, nhưng mình đã học được cách không làm sai lần nữa'.", type: "W" }
+                ]
+            },
+            {
+                scenario: "Quyền lực",
+                text: "Bạn được giao quyền quyết định ai sẽ bị sa thải trong công ty. Bạn cảm thấy:",
+                options: [
+                    { text: "Quyền lực. Cảm giác nắm giữ số phận người khác thật kích thích.", type: "E" },
+                    { text: "Căng thẳng tột độ, mất ăn mất ngủ vì sợ bị nhân viên thù ghét.", type: "F" },
+                    { text: "Tranh thủ cơ hội này để loại bỏ những kẻ mình không ưa.", type: "G" },
+                    { text: "Nặng lòng, nhưng sẽ quyết định dựa trên sự công tâm và lợi ích chung.", type: "W" }
+                ]
+            },
+            {
+                scenario: "Xếp hàng",
+                text: "Đang xếp hàng siêu thị rất dài, có người chen ngang trước mặt bạn.",
+                options: [
+                    { text: "Quát lớn: 'Văn hóa để đâu đấy? Ra sau mà xếp!'.", type: "E" },
+                    { text: "Im lặng chịu đựng nhưng trong lòng chửi rủa họ thậm tệ.", type: "F" }, 
+                    { text: "Vỗ vai nhẹ nhàng nhắc nhở. Nếu họ cố tình thì thôi, coi như họ đang rất vội.", type: "W" },
+                    { text: "Chen lên lại trước mặt nó để không bị thiệt.", type: "G" }
+                ]
+            },
+            {
+                scenario: "Lời hứa",
+                text: "Bạn hứa đi tập thể dục buổi sáng, nhưng trời đang mưa và chăn rất ấm.",
+                options: [
+                    { text: "Ngủ tiếp. 'Hôm nay trời mưa mà, nghỉ một bữa có sao đâu'.", type: "G" }, 
+                    { text: "Dậy tập. Vì sợ béo, sợ xấu, sợ bệnh.", type: "F" },
+                    { text: "Dậy tập. Vì đã hứa với chính mình thì phải giữ chữ tín.", type: "W" },
+                    { text: "Chụp ảnh check-in phòng tập (dù tập qua loa) để đăng Facebook cho mọi người thấy mình chăm chỉ.", type: "E" }
+                ]
+            },
+            {
+                scenario: "Biết tuốt",
+                text: "Trong buổi tiệc, mọi người đang bàn về chủ đề bạn không biết gì cả.",
+                options: [
+                    { text: "Chém gió hùa theo như thể mình biết rất rõ để không bị quê.", type: "E" },
+                    { text: "Ngồi im thin thít, sợ mở miệng ra nói sai bị cười.", type: "F" },
+                    { text: "Lắng nghe và hỏi: 'Cái này mình chưa biết, bạn giải thích thêm được không?'.", type: "W" },
+                    { text: "Lái câu chuyện sang chủ đề mình giỏi để giành lại sự chú ý.", type: "G" }
+                ]
+            },
+            {
+                scenario: "Giúp đỡ",
+                text: "Bạn thấy người ăn xin tàn tật. Bạn cho tiền vì:",
+                options: [
+                    { text: "Thấy thương quá, cho xong rồi đi, không suy nghĩ gì.", type: "W" },
+                    { text: "Sợ: 'Nhìn ghê quá, cho nhanh để họ đừng bám theo mình'.", type: "F" },
+                    { text: "Nghĩ: 'Mình làm việc thiện này chắc chắn trời sẽ phù hộ mình trúng quả dự án tới'.", type: "G" },
+                    { text: "Cho lúc có đông người nhìn thấy để thể hiện mình hào phóng.", type: "E" }
+                ]
+            },
+            {
+                scenario: "Tin đồn",
+                text: "Nghe tin đồn đối thủ cạnh tranh của bạn gặp tai nạn.",
+                options: [
+                    { text: "Hả hê ngầm: 'Đáng đời, quả báo đấy'.", type: "E" },
+                    { text: "Mừng thầm: 'Thế là bớt được một đối thủ, thị phần sẽ về tay mình'.", type: "G" },
+                    { text: "Lo lắng: 'Liệu mình có bị xui xẻo giống nó không?'.", type: "F" },
+                    { text: "Thấy thương cảm, dù là đối thủ nhưng tai nạn là điều không ai muốn.", type: "W" }
+                ]
+            },
+            {
+                scenario: "Khi bị lừa",
+                text: "Bạn phát hiện mình bị người bạn thân lừa mất một khoản tiền.",
+                options: [
+                    { text: "Hận thù. Thề sẽ trả thù hoặc làm cho nó sống không bằng chết.", type: "E" },
+                    { text: "Tiếc tiền đứt ruột, chỉ muốn đòi lại bằng mọi giá.", type: "G" },
+                    { text: "Buồn, nhưng chấp nhận mất tiền để nhìn thấu lòng người. Cắt đứt nhẹ nhàng.", type: "W" },
+                    { text: "Tự trách bản thân ngu dốt, không dám nói với ai vì xấu hổ.", type: "F" }
+                ]
+            },
+             {
+                scenario: "Tương lai",
+                text: "Nếu ngày mai bạn chết, điều bạn hối tiếc nhất là gì?",
+                options: [
+                    { text: "Tiếc vì chưa tiêu hết tiền, chưa hưởng thụ đủ.", type: "G" },
+                    { text: "Tiếc vì chưa được mọi người công nhận tài năng, chưa nổi tiếng.", type: "E" },
+                    { text: "Sợ hãi cái chết, không muốn nghĩ đến nó.", type: "F" },
+                    { text: "Tiếc vì chưa dành đủ thời gian yêu thương những người quan trọng.", type: "W" }
+                ]
+            },
+            {
+                scenario: "Lời khen",
+                text: "Bạn được khen ngợi vì một thành quả mà thực ra là do may mắn.",
+                options: [
+                    { text: "Nhận vơ luôn. 'May mắn cũng là một loại năng lực mà'.", type: "E" },
+                    { text: "Lo sợ người ta phát hiện ra mình không giỏi như họ nghĩ.", type: "F" },
+                    { text: "Thú nhận: 'Cái này do may mắn thôi, không phải mình giỏi đâu'.", type: "W" },
+                    { text: "Lợi dụng lời khen đó để đòi tăng lương/thăng chức ngay.", type: "G" }
+                ]
+            },
+            {
+                scenario: "Sự cô đơn",
+                text: "Bạn phải ở một mình trong căn phòng trống suốt 3 ngày không điện thoại/internet.",
+                options: [
+                    { text: "Phát điên. Không chịu nổi sự buồn chán.", type: "G" },
+                    { text: "Sợ hãi. Cảm thấy bị bỏ rơi, cô lập.", type: "F" },
+                    { text: "Suy diễn lung tung, nói chuyện một mình.", type: "E" },
+                    { text: "Thư thái. Tận hưởng sự yên tĩnh hiếm có.", type: "W" }
+                ]
+            },
+            {
+                scenario: "Câu hỏi cuối",
+                text: "Bạn làm bài test này để làm gì?",
+                options: [
+                    { text: "Để chứng minh với AI là tôi có trí tuệ (hoặc tôi giỏi hơn nó).", type: "E" },
+                    { text: "Để tìm một công thức/bí kíp giúp tôi thoát khổ/giàu lên.", type: "G" },
+                    { text: "Vì tò mò, và thực sự muốn nhìn thấy 'mặt tối' của mình để sửa.", type: "W" },
+                    { text: "Vì sợ mình đang đi sai đường, cần ai đó chỉ dẫn.", type: "F" }
+                ]
+            }
+        ];
+
+        let currentQuestion = 0;
+        let scores = { E: 0, G: 0, F: 0, W: 0 };
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startTest() {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const q = questions[currentQuestion];
+            document.getElementById('scenario-type').innerText = `Tình huống ${currentQuestion + 1}/${questions.length}: ${q.scenario}`;
+            document.getElementById('question-text').innerText = q.text;
+            document.getElementById('progress').style.width = `${((currentQuestion) / questions.length) * 100}%`;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = shuffle([...q.options]);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerText = opt.text;
+                btn.onclick = () => selectOption(opt.type);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(type) {
+            scores[type]++;
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
+            
+            const total = questions.length;
+            const pE = Math.round((scores.E / total) * 100);
+            const pG = Math.round((scores.G / total) * 100);
+            const pF = Math.round((scores.F / total) * 100);
+            const pW = Math.round((scores.W / total) * 100);
+
+            let content = `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+                <div class="result-card" style="border-left: 5px solid #ff4757">Bản Ngã (Ego): ${pE}%</div>
+                <div class="result-card" style="border-left: 5px solid #ffa502">Lòng Tham (Greed): ${pG}%</div>
+                <div class="result-card" style="border-left: 5px solid #5352ed">Nỗi Sợ (Fear): ${pF}%</div>
+                <div class="result-card" style="border-left: 5px solid #2ed573">Trí Tuệ (Wisdom): ${pW}%</div>
+            </div>`;
+
+            let diagnosis = "";
+            let advice = "";
+
+            if (pW >= 70) {
+                diagnosis = "NHÀ HIỀN TRIẾT TIỀM NĂNG";
+                advice = "Bạn có một nền tảng tâm thức rất vững. Bạn nhìn đời bằng sự bao dung và chấp nhận. Tuy nhiên, hãy cẩn thận với 'Bẫy Trí Tuệ' (tự mãn rằng mình trí tuệ). Hãy tiếp tục nuôi dưỡng Lý tưởng phụng sự.";
+            } else if (pE >= pG && pE >= pF) {
+                diagnosis = "CHIẾN BINH KIÊU HÃNH (Dominant Ego)";
+                advice = "Động lực sống của bạn là Sĩ Diện và Sự Công Nhận. Bạn rất dễ thành công nhưng cũng dễ cô độc. Bạn thường chọn cách đáp trả mạnh mẽ thay vì thấu hiểu. <br><br>👉 Lời khuyên: Tập cúi đầu. Học cách lắng nghe người kém hơn mình.";
+            } else if (pG >= pE && pG >= pF) {
+                diagnosis = "KẺ SĂN MỒI KHÔNG NGỦ (Dominant Greed)";
+                advice = "Bạn thực tế, nhưng thực dụng. Mọi quyết định của bạn đều quy về 'Lợi ích'. Bạn thông minh nhưng thiếu tầm nhìn bền vững. Lòng tham sẽ khiến bạn đi nhanh nhưng dễ sập hầm. <br><br>👉 Lời khuyên: Học cách 'Biết Đủ' và chia sẻ lợi ích.";
+            } else {
+                diagnosis = "NGƯỜI LO ÂU (Dominant Fear)";
+                advice = "Bạn sống quá an toàn. Nỗi sợ thất bại và sợ phán xét đang trói buộc tiềm năng của bạn. Bạn thường chọn cách né tránh thay vì đối mặt. <br><br>👉 Lời khuyên: Dấn thân nhiều hơn. Chấp nhận sai lầm là học phí.";
+            }
+
+            if (pW < 30) {
+                advice += "<br><br><b>⚠️ Cảnh báo:</b> Chỉ số Trí tuệ (Tỉnh thức) của bạn đang thấp. Bạn đang bị cảm xúc giật dây quá nhiều. Hãy tập hít thở 5 giây trước khi ra mọi quyết định.";
+            }
+
+            content += `<span class="archetype">${diagnosis}</span>`;
+            content += `<p class="advice">${advice}</p>`;
+            
+            document.getElementById('result-content').innerHTML = content;
+        }
+    </script>
+</body>
+</html>
